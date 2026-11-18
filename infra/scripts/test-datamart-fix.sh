@@ -22,9 +22,11 @@ CORR="test-datamart-$(date +%s)"
 JSON=(-H 'Content-Type: application/json' -H "X-Correlation-Id: $CORR")
 
 ok=0; fail=0
-check() { # descripción, condición (0 = ok)
-  if [ "$2" -eq 0 ]; then echo "  ✅ $1"; ok=$((ok + 1)); else echo "  ❌ $1"; fail=$((fail + 1)); fi
+check() { # descripción, comando de comprobación (p. ej. [ "$a" = "$b" ])
+  local desc=$1; shift
+  if "$@"; then echo "  ✅ $desc"; ok=$((ok + 1)); else echo "  ❌ $desc"; fail=$((fail + 1)); fi
 }
+both_set() { [ -n "$1" ] && [ -n "$2" ]; }
 ids() { grep -o '"id":"[^"]*"' | cut -d'"' -f4; }
 sql() { docker exec urbanmove-postgres psql -U urbanmove -d datamarts -tA -c "$1"; }
 build_datamarts() {
@@ -44,8 +46,8 @@ MAINT_IDS=$(curl -s "${JSON[@]}" -X POST "$INVENTORY" \
   -d '{"vehicleType":"BIKE","model":"Test-Bike","zoneId":"ZONE-2","quantity":2}' | ids)
 CHARGING_VEH=$(echo "$MAINT_IDS" | sed -n 1p)
 RETIRED_VEH=$(echo "$MAINT_IDS" | sed -n 2p)
-check "8 bicis en ZONE-4 (zona con exceso)" "$([ "$(echo "$SURPLUS_IDS" | grep -c .)" -eq 8 ]; echo $?)"
-check "2 patinetes en ZONE-1 y 2 bicis en ZONE-2" "$([ -n "$SCOOTER" ] && [ -n "$RETIRED_VEH" ]; echo $?)"
+check "8 bicis en ZONE-4 (zona con exceso)" [ "$(echo "$SURPLUS_IDS" | grep -c .)" -eq 8 ]
+check "2 patinetes en ZONE-1 y 2 bicis en ZONE-2" both_set "$SCOOTER" "$RETIRED_VEH"
 echo "  Esperando a que availability procese las altas..."; sleep 8
 
 echo "== 2. Demanda en ZONE-1: 12 reservas y cancelaciones"
@@ -61,7 +63,7 @@ for i in $(seq 1 12); do
   fi
   sleep 2   # availability libera el vehículo de forma asíncrona tras la cancelación
 done
-check "al menos 11 reservas creadas (hay $reserved)" "$([ "$reserved" -ge 11 ]; echo $?)"
+check "al menos 11 reservas creadas (hay $reserved)" [ "$reserved" -ge 11 ]
 
 echo "== 3. Mantenimiento (CHARGING) y baja (RETIRED) en ZONE-2"
 ORDER=$(curl -s "${JSON[@]}" -X POST "$MAINTENANCE/orders" \
@@ -69,28 +71,28 @@ ORDER=$(curl -s "${JSON[@]}" -X POST "$MAINTENANCE/orders" \
 curl -s -o /dev/null "${JSON[@]}" -X POST "$MAINTENANCE/orders/$ORDER/withdraw"
 sleep 3
 STATE=$(curl -s "${JSON[@]}" -X POST "$MAINTENANCE/orders/$ORDER/start" | grep -o '"status":"[^"]*"')
-check "orden de recarga iniciada ($STATE)" "$([ "$STATE" = '"status":"IN_PROGRESS"' ]; echo $?)"
+check "orden de recarga iniciada ($STATE)" [ "$STATE" = '"status":"IN_PROGRESS"' ]
 RET=$(curl -s -o /dev/null -w '%{http_code}' "${JSON[@]}" -X POST "$INVENTORY/$RETIRED_VEH/retire" \
   -d '{"reason":"TEST"}')
-check "vehículo dado de baja (HTTP $RET)" "$([ "$RET" = 200 ]; echo $?)"
+check "vehículo dado de baja (HTTP $RET)" [ "$RET" = 200 ]
 
 echo "== 4. Data Lake y data marts (antes de recolocar)"
 echo "  Esperando 40 s a que los eventos lleguen a trusted/ (event-forwarder → SQS → analytic-ingestion)..."
 sleep 40
 build_datamarts
 echo "  Estado de las zonas:"; sql "SELECT zone_id, available, demand_attempts, status FROM dm.v_zone_status ORDER BY zone_id" | sed 's/^/    /'
-check "ZONE-1 en DEFICIT" "$([ "$(sql "SELECT status FROM dm.v_zone_status WHERE zone_id='ZONE-1'")" = DEFICIT ]; echo $?)"
-check "ZONE-4 en SURPLUS" "$([ "$(sql "SELECT status FROM dm.v_zone_status WHERE zone_id='ZONE-4'")" = SURPLUS ]; echo $?)"
+check "ZONE-1 en DEFICIT" [ "$(sql "SELECT status FROM dm.v_zone_status WHERE zone_id='ZONE-1'")" = DEFICIT ]
+check "ZONE-4 en SURPLUS" [ "$(sql "SELECT status FROM dm.v_zone_status WHERE zone_id='ZONE-4'")" = SURPLUS ]
 check "vehículo en CHARGING en el data mart" \
-  "$([ "$(sql "SELECT state FROM dm.fleet_vehicle_state WHERE vehicle_id='$CHARGING_VEH'")" = CHARGING ]; echo $?)"
+  [ "$(sql "SELECT state FROM dm.fleet_vehicle_state WHERE vehicle_id='$CHARGING_VEH'")" = CHARGING ]
 check "vehículo en RETIRED en el data mart" \
-  "$([ "$(sql "SELECT state FROM dm.fleet_vehicle_state WHERE vehicle_id='$RETIRED_VEH'")" = RETIRED ]; echo $?)"
+  [ "$(sql "SELECT state FROM dm.fleet_vehicle_state WHERE vehicle_id='$RETIRED_VEH'")" = RETIRED ]
 
 echo "== 5. Orden de recolocación automática"
 echo "  Esperando 20 s a la Lambda relocation-proposer..."; sleep 20
 ORDERS_JSON=$(curl -s "$RELOCATION")
 REL=$(echo "$ORDERS_JSON" | grep -o '{[^{}]*"targetZoneId":"ZONE-1"[^{}]*}' | grep '"status":"CREATED"' | ids | head -1)
-check "orden automática ZONE-4 → ZONE-1 creada" "$([ -n "$REL" ]; echo $?)"
+check "orden automática ZONE-4 → ZONE-1 creada" [ -n "$REL" ]
 if [ -z "$REL" ]; then
   echo "  No hay orden: revisa los logs con  docker logs urbanmove-localstack | grep -i relocation"
   echo "== Resultado: $ok OK, $fail fallos"; exit 1
@@ -103,7 +105,7 @@ curl -s -o /dev/null "${JSON[@]}" -X POST "$RELOCATION/$REL/assign" -d '{"assign
 curl -s -o /dev/null "${JSON[@]}" -X POST "$RELOCATION/$REL/start"
 DONE=$(curl -s "${JSON[@]}" -X POST "$RELOCATION/$REL/complete" -d "{\"vehicleIds\":[$MOVED_JSON]}" \
   | grep -o '"status":"[^"]*"')
-check "orden completada ($DONE)" "$([ "$DONE" = '"status":"COMPLETED"' ]; echo $?)"
+check "orden completada ($DONE)" [ "$DONE" = '"status":"COMPLETED"' ]
 
 echo "== 7. Data marts después de recolocar"
 echo "  Esperando 40 s a la ingesta..."; sleep 40
@@ -111,13 +113,13 @@ build_datamarts
 echo "  Estado de las zonas:"; sql "SELECT zone_id, available, demand_attempts, status FROM dm.v_zone_status ORDER BY zone_id" | sed 's/^/    /'
 FIRST_MOVED=$(echo "$MOVED" | head -1)
 check "las bicis movidas están en ZONE-1 en el data mart (arreglo del bug)" \
-  "$([ "$(sql "SELECT zone_id FROM dm.fleet_vehicle_state WHERE vehicle_id='$FIRST_MOVED'")" = ZONE-1 ]; echo $?)"
+  [ "$(sql "SELECT zone_id FROM dm.fleet_vehicle_state WHERE vehicle_id='$FIRST_MOVED'")" = ZONE-1 ]
 check "ZONE-1 ya no está en DEFICIT" \
-  "$([ "$(sql "SELECT status FROM dm.v_zone_status WHERE zone_id='ZONE-1'")" != DEFICIT ]; echo $?)"
+  [ "$(sql "SELECT status FROM dm.v_zone_status WHERE zone_id='ZONE-1'")" != DEFICIT ]
 
 echo "  Esperando 20 s por si se propusiera otra orden..."; sleep 20
 COUNT=$(curl -s "$RELOCATION" | grep -o '{[^{}]*"targetZoneId":"ZONE-1"[^{}]*}' | grep -c '"origin":"SYSTEM"')
-check "solo hay 1 orden automática hacia ZONE-1 (hay $COUNT)" "$([ "$COUNT" -eq 1 ]; echo $?)"
+check "solo hay 1 orden automática hacia ZONE-1 (hay $COUNT)" [ "$COUNT" -eq 1 ]
 
 echo
 echo "== Resultado: $ok OK, $fail fallos"

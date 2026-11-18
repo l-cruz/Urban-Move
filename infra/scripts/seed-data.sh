@@ -49,7 +49,7 @@ if [ "$EXISTING_COUNT" -gt 0 ] && [ "$FORCE" -eq 0 ]; then
 fi
 
 echo "== 3. Registrando usuarios demo =="
-> "$DEMO_USERS_FILE"
+: > "$DEMO_USERS_FILE"
 for i in $(seq -w 1 10); do
   email="usuario${i}@urbanmove.local"
   pass="demo1234"

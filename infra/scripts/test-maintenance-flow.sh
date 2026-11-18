@@ -19,15 +19,18 @@ JSON=(-H 'Content-Type: application/json' -H "X-Correlation-Id: $CORR")
 
 ok=0
 fail=0
-check() { # descripción, condición (0 = ok)
-  if [ "$2" -eq 0 ]; then
-    echo "  ✅ $1"
+check() { # descripción, comando de comprobación (p. ej. [ "$a" = "$b" ])
+  local desc=$1
+  shift
+  if "$@"; then
+    echo "  ✅ $desc"
     ok=$((ok + 1))
   else
-    echo "  ❌ $1"
+    echo "  ❌ $desc"
     fail=$((fail + 1))
   fi
 }
+http_ok() { [ "$1" = 200 ] || [ "$1" = 201 ]; }
 sql() { docker exec urbanmove-postgres psql -U urbanmove -d datamarts -tA -c "$1" | tr -d '\r'; }
 
 echo "== correlationId de esta prueba: $CORR"
@@ -47,12 +50,12 @@ echo "  Vehículo seleccionado: $VEHICLE_ID (zona: $ZONE_ID)"
 
 CODE=$(curl -s -o /dev/null -w "%{http_code}" "${JSON[@]}" -X POST "http://localhost:8086/api/v1/telemetry/vehicles/$VEHICLE_ID/readings" \
   -d '{"batteryLevel":12}')
-check "Lectura de batería baja (12%) registrada en telemetría (HTTP $CODE)" "$([ "$CODE" = 200 ] || [ "$CODE" = 201 ]; echo $?)"
+check "Lectura de batería baja (12%) registrada en telemetría (HTTP $CODE)" http_ok "$CODE"
 
 echo "== 2. Comprobar creación automática de orden en maintenance =="
 echo "  Esperando a que la detección de mantenimiento genere la orden..."
 ORDER_ID=""
-for attempt in $(seq 1 6); do
+for _ in $(seq 1 6); do
   sleep 2
   ORDERS_RESP=$(curl -s "http://localhost:8089/api/v1/maintenance/orders?vehicleId=$VEHICLE_ID")
   ORDER_ID=$(echo "$ORDERS_RESP" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
@@ -60,7 +63,7 @@ for attempt in $(seq 1 6); do
     break
   fi
 done
-check "Orden de mantenimiento automática creada ($ORDER_ID)" "$([ -n "$ORDER_ID" ]; echo $?)"
+check "Orden de mantenimiento automática creada ($ORDER_ID)" [ -n "$ORDER_ID" ]
 
 if [ -z "$ORDER_ID" ]; then
   echo "  No se creó orden para el vehículo $VEHICLE_ID. Revisa logs de telemetry y maintenance."
@@ -76,7 +79,7 @@ echo "  Esperando a que availability procese la retirada..."
 sleep 3
 STATE_WITHDRAWN=$(curl -s "http://localhost:8085/api/v1/availability/vehicles/$VEHICLE_ID" \
   | grep -o '"state":"[^"]*"' | cut -d'"' -f4 || true)
-check "Vehículo retirado de servicio (availability: $STATE_WITHDRAWN)" "$([ "$STATE_WITHDRAWN" = "WITHDRAWN" ]; echo $?)"
+check "Vehículo retirado de servicio (availability: $STATE_WITHDRAWN)" [ "$STATE_WITHDRAWN" = "WITHDRAWN" ]
 
 echo "== 4. Iniciar recarga y comprobar estado CHARGING en availability =="
 curl -s -o /dev/null "${JSON[@]}" -X POST "http://localhost:8089/api/v1/maintenance/orders/$ORDER_ID/start"
@@ -84,7 +87,7 @@ echo "  Esperando a que availability procese el inicio de recarga..."
 sleep 3
 STATE_CHARGING=$(curl -s "http://localhost:8085/api/v1/availability/vehicles/$VEHICLE_ID" \
   | grep -o '"state":"[^"]*"' | cut -d'"' -f4 || true)
-check "Vehículo en estado de recarga (availability: $STATE_CHARGING)" "$([ "$STATE_CHARGING" = "CHARGING" ]; echo $?)"
+check "Vehículo en estado de recarga (availability: $STATE_CHARGING)" [ "$STATE_CHARGING" = "CHARGING" ]
 
 echo "== 5. Completar orden y retornar a servicio =="
 curl -s -o /dev/null "${JSON[@]}" -X POST "http://localhost:8089/api/v1/maintenance/orders/$ORDER_ID/complete" \
@@ -96,12 +99,12 @@ echo "  Esperando a que availability procese la reincorporación a servicio..."
 sleep 3
 STATE_RETURNED=$(curl -s "http://localhost:8085/api/v1/availability/vehicles/$VEHICLE_ID" \
   | grep -o '"state":"[^"]*"' | cut -d'"' -f4 || true)
-check "Vehículo reincorporado a servicio (availability: $STATE_RETURNED)" "$([ "$STATE_RETURNED" = "AVAILABLE" ]; echo $?)"
+check "Vehículo reincorporado a servicio (availability: $STATE_RETURNED)" [ "$STATE_RETURNED" = "AVAILABLE" ]
 
 echo "== 6. Comprobar eventos en history =="
 HIST_RESP=$(curl -s "http://localhost:8090/api/v1/history/vehicles/$VEHICLE_ID")
 HIST_EVENTS=$(echo "$HIST_RESP" | grep -o '"eventType":"[^"]*"' | wc -l || true)
-check "Histórico registra eventos del vehículo ($HIST_EVENTS eventos encontrados)" "$([ "$HIST_EVENTS" -gt 0 ]; echo $?)"
+check "Histórico registra eventos del vehículo ($HIST_EVENTS eventos encontrados)" [ "$HIST_EVENTS" -gt 0 ]
 
 echo "== 7. Comprobar Data Lake y data marts de flota y mantenimiento =="
 echo "  Esperando 45 s a que los eventos se propaguen al Data Lake en S3..."
@@ -121,8 +124,8 @@ if [ "$DM_MAINT_COUNT" -eq 0 ]; then
   DM_MAINT_COUNT=$(sql "SELECT COUNT(*) FROM dm.maintenance_episode WHERE vehicle_id='$VEHICLE_ID' AND returned_at IS NOT NULL")
 fi
 
-check "Data mart de flota refleja estado AVAILABLE ($DM_FLEET_STATE)" "$([ "$DM_FLEET_STATE" = "AVAILABLE" ]; echo $?)"
-check "Data mart de mantenimiento registra episodio completado ($DM_MAINT_COUNT episodios cerrados)" "$([ "$DM_MAINT_COUNT" -ge 1 ]; echo $?)"
+check "Data mart de flota refleja estado AVAILABLE ($DM_FLEET_STATE)" [ "$DM_FLEET_STATE" = "AVAILABLE" ]
+check "Data mart de mantenimiento registra episodio completado ($DM_MAINT_COUNT episodios cerrados)" [ "$DM_MAINT_COUNT" -ge 1 ]
 
 echo ""
 echo "== Resultado: $ok OK, $fail fallos"
