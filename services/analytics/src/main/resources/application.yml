@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: analytics-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/datamarts
+    username: ${POSTGRES_USER:urbanmove}
+    password: ${POSTGRES_PASSWORD:urbanmove}
+    hikari:
+      # 13 servicios comparten un Postgres (max_connections=100): 5 conexiones por servicio bastan.
+      maximum-pool-size: 5
+      minimum-idle: 1
+  flyway:
+    enabled: false
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} correlationId=%X{correlationId} - %msg%n"
+  level:
+    com.urbanmove: INFO
+    org.springframework.amqp: WARN
+
+urbanmove:
+  internal:
+    token: ${INTERNAL_TOKEN:dev-internal-token}
+  http:
+    # El dashboard no debe quedarse colgado si un servicio no responde.
+    connect-timeout-ms: 1000
+    read-timeout-ms: 2000
+  services:
+    identity-url: ${IDENTITY_URL:http://localhost:8081}
+    user-profiles-url: ${PROFILES_URL:http://localhost:8082}
+    zone-catalog-url: ${ZONES_URL:http://localhost:8083}
+    inventory-url: ${INVENTORY_URL:http://localhost:8084}
+    availability-url: ${AVAILABILITY_URL:http://localhost:8085}
+    telemetry-url: ${TELEMETRY_URL:http://localhost:8086}
+    reservations-url: ${RESERVATIONS_URL:http://localhost:8087}
+    rides-url: ${RIDES_URL:http://localhost:8088}
+    maintenance-url: ${MAINTENANCE_URL:http://localhost:8089}
+    history-url: ${HISTORY_URL:http://localhost:8090}
+    relocation-url: ${RELOCATION_URL:http://localhost:8091}
+    event-forwarder-url: ${EVENT_FORWARDER_URL:http://localhost:8092}
+  rabbitmq-management:
+    url: ${RABBITMQ_MANAGEMENT_URL:http://localhost:15672}
+    username: ${RABBITMQ_USER:urbanmove}
+    password: ${RABBITMQ_PASSWORD:urbanmove}

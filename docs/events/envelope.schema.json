@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example/schemas/event-envelope-1.0.json",
+  "title": "UrbanMove event envelope v1.0",
+  "type": "object",
+  "required": ["eventId", "eventType", "schemaVersion", "source", "correlationId", "timestamp", "payload"],
+  "properties": {
+    "eventId":       { "type": "string", "description": "UUID único del evento; clave de idempotencia" },
+    "eventType":     { "type": "string", "examples": ["VehicleReserved", "RideFinished"] },
+    "schemaVersion": { "type": "string", "examples": ["1.0"] },
+    "source":        { "type": "string", "description": "Servicio productor", "examples": ["reservations", "rides"] },
+    "correlationId": { "type": "string", "description": "Identificador que une todos los eventos y logs de un mismo flujo" },
+    "timestamp":     { "type": "string", "format": "date-time", "description": "Instante del hecho, UTC (ISO-8601)" },
+    "payload":       { "type": "object" }
+  },
+  "additionalProperties": false
+}

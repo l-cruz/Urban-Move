@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: urbanmove-services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - identity:8080
+          - user-profiles:8080
+          - zone-catalog:8080
+          - inventory:8080
+          - availability:8080
+          - telemetry:8080
+          - reservations:8080
+          - rides:8080
+          - maintenance:8080
+          - history:8080
+          - relocation:8080
+          - event-forwarder:8080
+          - analytics:8080

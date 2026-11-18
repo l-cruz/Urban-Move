@@ -1,0 +1,416 @@
+# UrbanMove - entorno local completo.  Uso: cp .env.example .env && docker compose up -d --build
+name: urbanmove
+
+x-java-healthcheck: &java-healthcheck
+  test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+  interval: 20s
+  timeout: 5s
+  retries: 5
+  start_period: 60s
+
+services:
+  # ─── INFRAESTRUCTURA ───────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: urbanmove-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-urbanmove}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-urbanmove}
+      POSTGRES_MULTIPLE_DATABASES: identity,profiles,zones,inventory,availability,telemetry,reservations,rides,maintenance,history,relocation,datamarts
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/scripts/init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh:ro
+      - ./datamarts:/datamarts:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-urbanmove}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: urbanmove-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-urbanmove}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-urbanmove}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+    restart: unless-stopped
+
+  localstack:
+    image: localstack/localstack:3.5
+    container_name: urbanmove-localstack
+    environment:
+      - SERVICES=s3,sqs,sns,lambda,events,iam,logs
+      - DEFAULT_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - LAMBDA_DOCKER_NETWORK=urbanmove_default
+      - DATALAKE_BUCKET=${DATALAKE_BUCKET:-urbanmove-datalake}
+    ports:
+      - "4566:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock   # LocalStack lanza las Lambdas como contenedores
+      - ./infra/localstack/init-resources.sh:/etc/localstack/init/ready.d/init-resources.sh:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: urbanmove-prometheus
+    volumes:
+      - ./infra/docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: urbanmove-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/docker/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./infra/docker/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # ─── MICROSERVICIOS ────────────────────────────────────────────────────────
+  identity:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+    container_name: urbanmove-identity
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/identity
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - STAFF_DEFAULT_PASSWORD=${STAFF_DEFAULT_PASSWORD:-urbanmove-dev}
+      - JWT_SECRET=${JWT_SECRET:-dev-only-secret-change-me-dev-only-secret-change-me}
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  user-profiles:
+    build:
+      context: .
+      dockerfile: services/user-profiles/Dockerfile
+    container_name: urbanmove-user-profiles
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/profiles
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+    ports:
+      - "8082:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  zone-catalog:
+    build:
+      context: .
+      dockerfile: services/zone-catalog/Dockerfile
+    container_name: urbanmove-zone-catalog
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/zones
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+    ports:
+      - "8083:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  inventory:
+    build:
+      context: .
+      dockerfile: services/inventory/Dockerfile
+    container_name: urbanmove-inventory
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/inventory
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - AVAILABILITY_URL=http://availability:8080
+    ports:
+      - "8084:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  availability:
+    build:
+      context: .
+      dockerfile: services/availability/Dockerfile
+    container_name: urbanmove-availability
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/availability
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+    ports:
+      - "8085:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  telemetry:
+    build:
+      context: .
+      dockerfile: services/telemetry/Dockerfile
+    container_name: urbanmove-telemetry
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/telemetry
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-test}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-test}
+      - AWS_DEFAULT_REGION=us-east-1
+      - MAINTENANCE_DETECTION_FUNCTION=maintenance-detection
+    ports:
+      - "8086:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  reservations:
+    build:
+      context: .
+      dockerfile: services/reservations/Dockerfile
+    container_name: urbanmove-reservations
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/reservations
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - AVAILABILITY_URL=http://availability:8080
+      - INTERNAL_TOKEN=${INTERNAL_TOKEN:-dev-internal-token}
+      - RESERVATION_TTL_MINUTES=${RESERVATION_TTL_MINUTES:-5}
+    ports:
+      - "8087:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  rides:
+    build:
+      context: .
+      dockerfile: services/rides/Dockerfile
+    container_name: urbanmove-rides
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/rides
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - AVAILABILITY_URL=http://availability:8080
+      - ZONES_URL=http://zone-catalog:8080
+    ports:
+      - "8088:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  maintenance:
+    build:
+      context: .
+      dockerfile: services/maintenance/Dockerfile
+    container_name: urbanmove-maintenance
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/maintenance
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - AVAILABILITY_URL=http://availability:8080
+      - INTERNAL_TOKEN=${INTERNAL_TOKEN:-dev-internal-token}
+    ports:
+      - "8089:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  history:
+    build:
+      context: .
+      dockerfile: services/history/Dockerfile
+    container_name: urbanmove-history
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/history
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+    ports:
+      - "8090:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  relocation:
+    build:
+      context: .
+      dockerfile: services/relocation/Dockerfile
+    container_name: urbanmove-relocation
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/relocation
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - INTERNAL_TOKEN=${INTERNAL_TOKEN:-dev-internal-token}
+    ports:
+      - "8091:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  event-forwarder:
+    build:
+      context: .
+      dockerfile: services/event-forwarder/Dockerfile
+    container_name: urbanmove-event-forwarder
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-test}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-test}
+      - AWS_DEFAULT_REGION=us-east-1
+    ports:
+      - "8092:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  analytics:
+    build:
+      context: .
+      dockerfile: services/analytics/Dockerfile
+    container_name: urbanmove-analytics
+    environment:
+      # Solo lee los data marts (los escribe la Lambda datamart-builder) y consulta la salud de los servicios.
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/datamarts
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-urbanmove}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-urbanmove}
+      - IDENTITY_URL=http://identity:8080
+      - PROFILES_URL=http://user-profiles:8080
+      - ZONES_URL=http://zone-catalog:8080
+      - INVENTORY_URL=http://inventory:8080
+      - AVAILABILITY_URL=http://availability:8080
+      - TELEMETRY_URL=http://telemetry:8080
+      - RESERVATIONS_URL=http://reservations:8080
+      - RIDES_URL=http://rides:8080
+      - MAINTENANCE_URL=http://maintenance:8080
+      - HISTORY_URL=http://history:8080
+      - RELOCATION_URL=http://relocation:8080
+      - EVENT_FORWARDER_URL=http://event-forwarder:8080
+      - RABBITMQ_MANAGEMENT_URL=http://rabbitmq:15672
+      - RABBITMQ_USER=${RABBITMQ_USER:-urbanmove}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-urbanmove}
+    ports:
+      - "8093:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  localstack_data:
+  grafana_data:

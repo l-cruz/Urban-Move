@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: zone-catalog-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/zones
+    username: ${POSTGRES_USER:urbanmove}
+    password: ${POSTGRES_PASSWORD:urbanmove}
+    hikari:
+      # 13 servicios comparten un Postgres (max_connections=100): 5 conexiones por servicio bastan.
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} correlationId=%X{correlationId} - %msg%n"
+  level:
+    com.urbanmove: INFO
+    org.springframework.amqp: WARN
+
+urbanmove:
+  internal:
+    token: ${INTERNAL_TOKEN:dev-internal-token}

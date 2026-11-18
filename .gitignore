@@ -1,0 +1,29 @@
+# Compilación (Maven, todas las carpetas target/ del monorepo)
+target/
+*.class
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Configuración local y secretos (.env.example sí se sube)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Datos y salidas locales de los scripts
+infra/scripts/.demo-users
+out.json
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

@@ -1,0 +1,2 @@
+com.urbanmove.common.web.WebSupportAutoConfiguration
+com.urbanmove.common.messaging.MessagingAutoConfiguration

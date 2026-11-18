@@ -1,0 +1,10 @@
+# Las imágenes se compilan desde el código fuente dentro del build (Dockerfile multi-etapa).
+# Nunca se copian compilados locales: podrían contener clases de código ya borrado.
+**/target/
+.git/
+.idea/
+.vscode/
+.env
+datalake/
+docs/
+*.log
