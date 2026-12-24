@@ -127,12 +127,25 @@ class ReservationServiceTest {
         Reservation b = Reservation.create(UUID.randomUUID(), UUID.randomUUID(), "Z2");
         when(repository.findPendingBefore(any(Instant.class))).thenReturn(List.of(a, b));
 
-        int expired = service.expirePendingReservations();
+        int expired = service.expireUnusedReservations();
 
         assertEquals(2, expired);
         assertEquals(ReservationStatus.EXPIRED, a.getStatus());
         verify(publisher).publishReservationExpired(a);
         verify(publisher).publishReservationExpired(b);
+    }
+
+    @Test
+    void expiresConfirmedReservationWhoseRideNeverStarted() {
+        Reservation confirmed = Reservation.create(UUID.randomUUID(), UUID.randomUUID(), "Z1");
+        confirmed.confirm();
+        when(repository.findConfirmedBefore(any(Instant.class))).thenReturn(List.of(confirmed));
+
+        int expired = service.expireUnusedReservations();
+
+        assertEquals(1, expired);
+        assertEquals(ReservationStatus.EXPIRED, confirmed.getStatus());
+        verify(publisher).publishReservationExpired(confirmed);
     }
 
     @Test

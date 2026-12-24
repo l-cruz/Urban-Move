@@ -37,9 +37,19 @@ class ReservationTest {
     }
 
     @Test
-    void expireOnlyFromPending() {
+    void confirmedReservationCanExpire() {
         Reservation r = newReservation();
         r.confirm();
+        r.expire();
+        assertEquals(ReservationStatus.EXPIRED, r.getStatus());
+        assertNotNull(r.getExpiredAt());
+    }
+
+    @Test
+    void cannotExpireAReservationAlreadyUsedInARide() {
+        Reservation r = newReservation();
+        r.confirm();
+        r.fulfill();
         assertThrows(IllegalStateException.class, r::expire);
     }
 

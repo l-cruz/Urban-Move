@@ -8,8 +8,9 @@ import java.util.UUID;
  * Representa la reserva de un vehículo (bicicleta o patinete) por un usuario.
  *
  * <p>Ciclo de vida: PENDING → CONFIRMED → FULFILLED (el viaje ha empezado). Desde PENDING o CONFIRMED también
- * puede pasar a CANCELLED (usuario); solo desde PENDING a EXPIRED (timeout). FULFILLED libera el índice único de
- * "una reserva activa por recurso", así el recurso puede volver a reservarse cuando termine el viaje.
+ * puede pasar a CANCELLED (usuario) o a EXPIRED (timeout: no se confirmó a tiempo, o se confirmó pero no se inició
+ * el viaje). FULFILLED libera el índice único de "una reserva activa por recurso", así el recurso puede volver a
+ * reservarse cuando termine el viaje.
  */
 public class Reservation {
 
@@ -80,10 +81,10 @@ public class Reservation {
         this.cancelledAt = Instant.now();
     }
 
-    /** Expira automáticamente la reserva si no fue confirmada a tiempo. */
+    /** Expira automáticamente la reserva si no se confirmó a tiempo o si, ya confirmada, no se inició el viaje. */
     public void expire() {
-        if (status != ReservationStatus.PENDING) {
-            throw new IllegalStateException("Solo se pueden expirar reservas PENDING. Estado: " + status);
+        if (!isActive()) {
+            throw new IllegalStateException("Solo se pueden expirar reservas activas. Estado: " + status);
         }
         this.status = ReservationStatus.EXPIRED;
         this.expiredAt = Instant.now();

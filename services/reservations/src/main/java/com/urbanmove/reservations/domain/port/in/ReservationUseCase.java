@@ -26,8 +26,11 @@ public interface ReservationUseCase {
     /** Obtiene una reserva por su identificador. */
     Reservation getReservation(UUID reservationId);
 
-    /** Expira las reservas PENDING que superan el TTL. Devuelve cuántas se expiraron. */
-    int expirePendingReservations();
+    /**
+     * Expira las reservas sin usar que superan el TTL: las PENDING desde que se crearon y las CONFIRMED desde que se
+     * confirmaron. Devuelve cuántas se expiraron.
+     */
+    int expireUnusedReservations();
 
     /** El viaje con este recurso reservado ha empezado (evento RideStarted). Idempotente. */
     void fulfillReservation(UUID reservationId);
