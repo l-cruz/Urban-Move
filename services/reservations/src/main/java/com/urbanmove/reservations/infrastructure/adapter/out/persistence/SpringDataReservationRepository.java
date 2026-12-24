@@ -14,6 +14,8 @@ interface SpringDataReservationRepository extends JpaRepository<ReservationEntit
 
     List<ReservationEntity> findByStatusAndCreatedAtBefore(ReservationStatus status, Instant createdBefore);
 
+    List<ReservationEntity> findByStatusAndConfirmedAtBefore(ReservationStatus status, Instant confirmedBefore);
+
     List<ReservationEntity> findByVehicleIdAndStatus(UUID vehicleId, ReservationStatus status);
 
     boolean existsByVehicleIdAndStatusIn(UUID vehicleId, Collection<ReservationStatus> statuses);

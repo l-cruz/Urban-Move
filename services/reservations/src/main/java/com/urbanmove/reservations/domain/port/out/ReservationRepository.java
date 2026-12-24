@@ -30,6 +30,9 @@ public interface ReservationRepository {
     /** Busca reservas PENDING creadas antes del instante dado (para expiración). */
     List<Reservation> findPendingBefore(Instant createdBefore);
 
+    /** Busca reservas CONFIRMED confirmadas antes del instante dado y cuyo viaje no ha empezado (para expiración). */
+    List<Reservation> findConfirmedBefore(Instant confirmedBefore);
+
     List<Reservation> findByVehicleIdAndStatus(UUID vehicleId, ReservationStatus status);
 }
 

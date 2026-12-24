@@ -20,6 +20,8 @@
 
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-autoconfigure</artifactId></dependency>
+    <!-- Logs en JSON: lo usa logback-spring.xml; llega a todos los servicios que dependen de commons -->
+    <dependency><groupId>net.logstash.logback</groupId><artifactId>logstash-logback-encoder</artifactId></dependency>
     <!-- Opcionales: cada servicio aporta las que usa y la auto-configuración se activa según el classpath -->
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId><optional>true</optional></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-amqp</artifactId><optional>true</optional></dependency>

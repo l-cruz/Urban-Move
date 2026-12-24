@@ -1,0 +1,1 @@
+{"service":"${spring.application.name}","level":"INFO","message":"Arrancando con Spring Boot ${spring-boot.version}"}

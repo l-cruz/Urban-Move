@@ -10,6 +10,6 @@ public enum ReservationStatus {
     FULFILLED,
     /** Cancelada voluntariamente por el usuario. */
     CANCELLED,
-    /** Expirada automáticamente por timeout sin confirmación. */
+    /** Expirada automáticamente por timeout: sin confirmar, o confirmada sin iniciar el viaje. */
     EXPIRED
 }

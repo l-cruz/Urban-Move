@@ -66,6 +66,12 @@ public class JpaReservationRepository implements ReservationRepository {
     }
 
     @Override
+    public List<Reservation> findConfirmedBefore(Instant confirmedBefore) {
+        return jpa.findByStatusAndConfirmedAtBefore(ReservationStatus.CONFIRMED, confirmedBefore).stream()
+                .map(JpaReservationRepository::toDomain).toList();
+    }
+
+    @Override
     public List<Reservation> findByVehicleIdAndStatus(UUID vehicleId, ReservationStatus status) {
         return jpa.findByVehicleIdAndStatus(vehicleId, status).stream()
                 .map(JpaReservationRepository::toDomain).toList();

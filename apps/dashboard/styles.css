@@ -1,0 +1,60 @@
+:root { --reservas: #257de0; --viajes: #f47230; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; font-family: system-ui, sans-serif; color: #1c2b33; background: #f2f5f6; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+         padding: 12px 24px; color: white; background: #1d3b6f; }
+header .fila { align-items: center; font-size: 14px; }
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+h3 { margin: 20px 0 8px; font-size: 15px; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+.tarjeta { margin-bottom: 16px; padding: 16px; background: white; border: 1px solid #d5dee1; border-radius: 8px; }
+.fila { display: flex; flex-wrap: wrap; gap: 12px; }
+.columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; }
+.nota { margin: 12px 0 0; font-size: 13px; color: #52646c; }
+
+.indicadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.indicador { padding: 12px; border: 1px solid #e3eaec; border-radius: 8px; font-size: 14px; }
+.indicador strong { display: block; font-size: 28px; }
+
+label { font-size: 14px; }
+select { display: block; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #9fb0b6;
+         border-radius: 6px; background: white; }
+button { padding: 9px 14px; font: inherit; border: 1px solid #1d3b6f; border-radius: 6px; cursor: pointer; }
+button.secundario { color: #1d3b6f; background: white; }
+button:disabled { opacity: 0.5; cursor: wait; }
+
+.tabla { max-height: 520px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e3eaec; }
+.numero { text-align: right; font-variant-numeric: tabular-nums; }
+
+.etiqueta { padding: 2px 8px; border-radius: 10px; white-space: nowrap; background: #e8eef0; }
+.etiqueta.bien { color: #0d4a2b; background: #d9f2e4; }
+.etiqueta.aviso { color: #5c3d00; background: #ffedc2; }
+.etiqueta.mal { color: #7a1620; background: #fbdfe2; }
+
+.leyenda { display: flex; gap: 16px; margin: 0 0 8px; font-size: 14px; }
+.leyenda i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
+i.reservas { background: var(--reservas); }
+i.viajes { background: var(--viajes); }
+
+#grafico { overflow-x: auto; }
+#grafico svg { display: block; width: 100%; min-width: 640px; }
+#grafico text { font-size: 12px; fill: #52646c; }
+#grafico line { stroke: #e3eaec; }
+path.reservas { fill: var(--reservas); }
+path.viajes { fill: var(--viajes); }
+.franja { fill: transparent; outline: none; }
+.franja:hover, .franja:focus { fill: rgb(29 59 111 / 8%); }
+#detalle { position: fixed; z-index: 2; padding: 8px 12px; font-size: 13px; white-space: pre-line; color: white;
+           background: #1c2b33; border-radius: 6px; pointer-events: none; }
+details { margin-top: 8px; font-size: 14px; }
+summary { cursor: pointer; }
+
+#mensaje { position: sticky; top: 8px; z-index: 1; margin: 0 0 16px; padding: 12px 16px; border-radius: 8px;
+           color: #7a1620; background: #fbdfe2; }

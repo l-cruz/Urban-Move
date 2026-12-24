@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UrbanMove - Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>UrbanMove · Dashboard operativo</h1>
+    <div class="fila">
+      <span id="actualizado"></span>
+      <button id="boton-actualizar" class="secundario">Actualizar</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="mensaje" role="status" hidden></p>
+
+    <section class="tarjeta">
+      <h2>Estado de la flota</h2>
+      <div id="flota" class="indicadores"></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Reservas y viajes</h2>
+      <div class="fila filtros">
+        <label>Periodo
+          <select id="filtro-horas">
+            <option value="24">Últimas 24 horas</option>
+            <option value="72">Últimos 3 días</option>
+            <option value="168">Últimos 7 días</option>
+          </select>
+        </label>
+        <label>Zona <select id="filtro-zona"><option value="">Todas</option></select></label>
+        <label>Tipo
+          <select id="filtro-tipo">
+            <option value="">Todos</option>
+            <option value="BIKE">Bicicletas</option>
+            <option value="SCOOTER">Patinetes</option>
+          </select>
+        </label>
+      </div>
+
+      <h3>Por franja horaria (suma de todo el periodo)</h3>
+      <p class="leyenda">
+        <span><i class="reservas"></i>Reservas</span>
+        <span><i class="viajes"></i>Viajes</span>
+      </p>
+      <div id="grafico"></div>
+      <details>
+        <summary>Ver las franjas en una tabla</summary>
+        <div id="tabla-horas" class="tabla"></div>
+      </details>
+
+      <h3>Por zona y tipo de recurso</h3>
+      <div id="demanda-zonas" class="tabla"></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Déficit y exceso por zona</h2>
+      <div id="zonas" class="tabla"></div>
+      <p class="nota">Déficit: menos de 3 recursos disponibles y más de 10 reservas y viajes desde el inicio de la hora
+        anterior. Exceso: más de 6 disponibles. Es la misma regla que genera las órdenes de recolocación.</p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Órdenes</h2>
+      <div id="ordenes" class="tabla"></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Salud del sistema</h2>
+      <div id="salud" class="indicadores"></div>
+      <div class="columnas">
+        <div>
+          <h3>Microservicios</h3>
+          <div id="servicios" class="tabla"></div>
+        </div>
+        <div>
+          <h3>Colas con eventos fallidos</h3>
+          <div id="colas" class="tabla"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="nota">La flota, la demanda y las zonas salen de los data marts, que se recalculan cada 5 minutos.
+      Las órdenes y la salud se consultan en el momento. La página se actualiza sola cada 30 segundos.</p>
+  </main>
+
+  <div id="detalle" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

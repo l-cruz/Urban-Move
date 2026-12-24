@@ -31,6 +31,6 @@ public class InternalReservationController {
     public Map<String, Integer> expire(
             @RequestHeader(value = InternalTokenVerifier.HEADER, required = false) String token) {
         tokenVerifier.verify(token);
-        return Map.of("expired", useCase.expirePendingReservations());
+        return Map.of("expired", useCase.expireUnusedReservations());
     }
 }

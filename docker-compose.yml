@@ -428,6 +428,15 @@ services:
       - "8101:80"
     restart: unless-stopped
 
+  web-dashboard:
+    image: nginx:1.27-alpine
+    container_name: urbanmove-web-dashboard
+    volumes:
+      - ./apps/dashboard:/usr/share/nginx/html:ro
+    ports:
+      - "8102:80"
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   rabbitmq_data:

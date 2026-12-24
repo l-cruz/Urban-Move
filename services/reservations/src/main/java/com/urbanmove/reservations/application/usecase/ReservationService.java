@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -109,11 +110,16 @@ public class ReservationService implements ReservationUseCase {
         return findOrThrow(reservationId);
     }
 
-    /** La invoca la Lambda reservation-expiry. Idempotente: solo toca reservas PENDING. */
+    /**
+     * La invoca la Lambda reservation-expiry. Expira las reservas PENDING que no se confirmaron a tiempo y las
+     * CONFIRMED cuyo viaje no empezó a tiempo (si no, el recurso quedaría bloqueado para siempre). El plazo es el
+     * mismo y, al confirmar, vuelve a contar desde cero. Idempotente: solo toca reservas activas.
+     */
     @Override
-    public int expirePendingReservations() {
+    public int expireUnusedReservations() {
         Instant threshold = Instant.now().minus(ttlMinutes, ChronoUnit.MINUTES);
-        List<Reservation> toExpire = repository.findPendingBefore(threshold);
+        List<Reservation> toExpire = new ArrayList<>(repository.findPendingBefore(threshold));
+        toExpire.addAll(repository.findConfirmedBefore(threshold));
         for (Reservation r : toExpire) {
             r.expire();
             repository.save(r);
