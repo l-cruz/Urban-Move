@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UrbanMove - Mantenimiento</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>UrbanMove · Mantenimiento</h1>
+    <button id="boton-salir" class="secundario" hidden>Cerrar sesión</button>
+  </header>
+
+  <main>
+    <p id="mensaje" role="status" hidden></p>
+
+    <!-- Pantalla 1: sin sesión iniciada -->
+    <form id="form-login" class="tarjeta">
+      <h2>Acceso del personal</h2>
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+      <button>Entrar</button>
+    </form>
+
+    <!-- Pantalla 2: con sesión iniciada -->
+    <div id="pantalla-principal" hidden>
+      <section class="tarjeta destacada">
+        <div class="fila separada">
+          <h2>Recursos que necesitan atención</h2>
+          <button id="boton-actualizar" class="secundario">Actualizar</button>
+        </div>
+        <div id="alertas" class="tabla"></div>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Órdenes de mantenimiento</h2>
+        <div class="fila">
+          <label>Mostrar
+            <select id="filtro-ordenes">
+              <option value="abiertas">Abiertas</option>
+              <option value="cerradas">Completadas y canceladas</option>
+            </select>
+          </label>
+        </div>
+        <div id="ordenes" class="tabla"></div>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Órdenes de recolocación</h2>
+        <div id="recolocaciones" class="tabla"></div>
+        <h3>Crear una orden a mano</h3>
+        <form id="form-recolocacion" class="fila">
+          <label>Desde <select name="sourceZoneId" class="zonas" required></select></label>
+          <label>Hasta <select name="targetZoneId" class="zonas" required></select></label>
+          <label>Recursos <input name="vehiclesToMove" type="number" min="1" value="3" required></label>
+          <button>Crear orden</button>
+        </form>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Flota</h2>
+        <div class="fila">
+          <label>Zona <select id="filtro-zona" class="zonas"></select></label>
+          <label>Estado <select id="filtro-estado"></select></label>
+        </div>
+        <div id="flota" class="tabla"></div>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Registrar compra de recursos</h2>
+        <form id="form-compra" class="fila">
+          <label>Tipo
+            <select name="vehicleType">
+              <option value="BIKE">Bicicleta</option>
+              <option value="SCOOTER">Patinete</option>
+            </select>
+          </label>
+          <label>Modelo <input name="model" required></label>
+          <label>Cantidad <input name="quantity" type="number" min="1" max="50" value="1" required></label>
+          <label>Zona <select name="zoneId" class="zonas" required></select></label>
+          <label>Proveedor (opcional) <input name="supplier"></label>
+          <label>Precio por unidad en € (opcional) <input name="purchasePrice" type="number" min="0" step="0.01"></label>
+          <label>Fecha (vacía = hoy) <input name="purchaseDate" type="date"></label>
+          <button>Registrar compra</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Ventanas emergentes: piden los datos que necesita cada acción -->
+  <dialog id="dialogo-orden">
+    <form method="dialog">
+      <h2>Nueva orden de mantenimiento</h2>
+      <label>Tarea
+        <select name="type">
+          <option value="RECHARGE">Recarga</option>
+          <option value="REPAIR">Reparación</option>
+          <option value="REVIEW">Revisión</option>
+        </select>
+      </label>
+      <label>Motivo <input name="reason" maxlength="100" required></label>
+      <button value="ok">Crear orden</button>
+      <button value="cancelar" class="secundario" formnovalidate>Volver</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-asignar">
+    <form method="dialog">
+      <h2>Asignar orden</h2>
+      <label>Persona responsable <input name="assignee" id="responsable" maxlength="100" required></label>
+      <button value="ok">Asignar</button>
+      <button value="cancelar" class="secundario" formnovalidate>Volver</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-terminar">
+    <form method="dialog">
+      <h2>Terminar tarea</h2>
+      <label>Notas del trabajo (opcional) <input name="notes" maxlength="1000"></label>
+      <button value="ok">Terminar tarea</button>
+      <button value="cancelar" class="secundario" formnovalidate>Volver</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-servicio">
+    <form method="dialog">
+      <h2>Volver a poner en servicio</h2>
+      <label>Zona donde se deja <select name="zoneId" class="zonas" required></select></label>
+      <button value="ok">Poner en servicio</button>
+      <button value="cancelar" class="secundario" formnovalidate>Volver</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-completar">
+    <form method="dialog">
+      <h2>Completar recolocación</h2>
+      <p id="texto-completar"></p>
+      <div id="recursos-movidos"></div>
+      <button value="ok">Completar</button>
+      <button value="cancelar" class="secundario" formnovalidate>Volver</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

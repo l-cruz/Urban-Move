@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; font-family: system-ui, sans-serif; color: #1c2b33; background: #f2f5f6; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px;
+         color: white; background: #7a3e00; }
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+h3 { margin: 20px 0 8px; font-size: 15px; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+.tarjeta { margin-bottom: 16px; padding: 16px; background: white; border: 1px solid #d5dee1; border-radius: 8px; }
+.destacada { border: 2px solid #7a3e00; }
+#form-login { max-width: 400px; margin: 0 auto; }
+.fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.separada { justify-content: space-between; align-items: start; margin-bottom: 0; }
+
+label { display: block; margin-bottom: 12px; font-size: 14px; }
+.fila label { margin-bottom: 0; }
+input, select { display: block; width: 100%; margin-top: 4px; padding: 8px; font: inherit;
+                border: 1px solid #9fb0b6; border-radius: 6px; background: white; }
+input[type="checkbox"] { display: inline; width: auto; margin: 0 6px 0 0; }
+
+button { padding: 9px 14px; font: inherit; color: white; background: #7a3e00; border: 1px solid #7a3e00;
+         border-radius: 6px; cursor: pointer; }
+button.secundario { color: #7a3e00; background: white; }
+button:disabled { opacity: 0.5; cursor: wait; }
+td button { margin: 2px 6px 2px 0; padding: 5px 10px; font-size: 14px; }
+
+.tabla { max-height: 380px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e3eaec; }
+
+dialog { width: min(440px, 92vw); padding: 20px; border: none; border-radius: 8px; }
+dialog::backdrop { background: rgb(0 0 0 / 45%); }
+#recursos-movidos { max-height: 240px; overflow-y: auto; }
+
+#mensaje { position: sticky; top: 8px; z-index: 1; padding: 12px 16px; border-radius: 8px;
+           color: #0d4a2b; background: #d9f2e4; }
+#mensaje.error { color: #7a1620; background: #fbdfe2; }

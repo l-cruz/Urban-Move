@@ -419,6 +419,15 @@ services:
       - "8100:80"
     restart: unless-stopped
 
+  web-mantenimiento:
+    image: nginx:1.27-alpine
+    container_name: urbanmove-web-mantenimiento
+    volumes:
+      - ./apps/mantenimiento:/usr/share/nginx/html:ro
+    ports:
+      - "8101:80"
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   rabbitmq_data:
