@@ -34,6 +34,7 @@ management:
 urbanmove:
   messaging:
     exchange: urbanmove.events
+    source: event-forwarder
   sqs:
     endpoint: ${AWS_ENDPOINT_URL:http://localhost:4566}
     region: ${AWS_DEFAULT_REGION:us-east-1}

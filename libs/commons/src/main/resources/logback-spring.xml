@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logs estructurados de TODOS los microservicios: una línea JSON por log en la salida estándar.
+  Va en commons para que haya una única configuración. Todo lo que hay en el MDC (correlationId) sale como campo.
+  Los niveles (logging.level) se siguen configurando en el application.yml de cada servicio.
+-->
+<configuration>
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+  <springProperty scope="context" name="SERVICE_NAME" source="spring.application.name" defaultValue="urbanmove"/>
+
+  <!-- Por defecto: JSON -->
+  <springProfile name="!logs-texto">
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+      <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+        <timeZone>UTC</timeZone>
+        <customFields>{"service":"${SERVICE_NAME}"}</customFields>
+        <!-- SERVICE_NAME ya sale como "service" -->
+        <includeContext>false</includeContext>
+        <fieldNames>
+          <version>[ignore]</version>
+          <levelValue>[ignore]</levelValue>
+        </fieldNames>
+      </encoder>
+    </appender>
+  </springProfile>
+
+  <!-- Perfil "logs-texto": texto legible para desarrollo, con el patrón logging.pattern.console del application.yml -->
+  <springProfile name="logs-texto">
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+      <encoder>
+        <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+      </encoder>
+    </appender>
+  </springProfile>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>

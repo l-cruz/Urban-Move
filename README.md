@@ -55,6 +55,7 @@ bash infra/scripts/deploy-lambdas.sh
 | Estado de contenedores | `docker compose ps` (todos `healthy`) |
 | Salud de un servicio | `curl http://localhost:8087/actuator/health` (reservations) |
 | Swagger de reservas | http://localhost:8087/swagger-ui.html |
+| Logs en JSON | `docker compose logs --no-log-prefix reservations` |
 | RabbitMQ (eventos) | http://localhost:15672 (usuario/contraseña de `.env`) |
 | Métricas | http://localhost:9090 (Prometheus) · http://localhost:3000 (Grafana, dashboard *UrbanMove - Salud del sistema*) |
 | Data Lake | `aws --endpoint-url http://localhost:4566 s3 ls s3://urbanmove-datalake/ --recursive` |
@@ -73,6 +74,18 @@ curl -s -X POST localhost:8087/api/v1/reservations -H 'Content-Type: application
 ```
 El evento `VehicleReserved` aparece en RabbitMQ, el `event-forwarder` lo copia a SQS y, pocos segundos después,
 `analytic-ingestion` lo deja en `raw/` y `trusted/` del bucket.
+
+### Logs estructurados y correlación
+Todos los microservicios escriben una línea JSON por log, con los campos `@timestamp`, `level`, `service`,
+`correlationId`, `logger_name`, `thread_name`, `message` y, si hay excepción, `stack_trace`. La configuración es única:
+`libs/commons/src/main/resources/logback-spring.xml`. Para seguir un flujo completo entre servicios:
+
+```bash
+docker compose logs --no-log-prefix | grep demo-001            # Git Bash / Linux
+docker compose logs --no-log-prefix | Select-String demo-001   # PowerShell
+```
+
+Fuera de Docker se puede volver al formato de texto con el perfil de Spring `logs-texto`.
 
 ### Probar data marts y recolocación
 ```bash

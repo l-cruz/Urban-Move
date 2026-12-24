@@ -47,6 +47,7 @@
     <springdoc.version>2.5.0</springdoc.version>
     <mapstruct.version>1.5.5.Final</mapstruct.version>
     <aws-sdk.version>2.26.0</aws-sdk.version>
+    <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
     <testcontainers.version>1.19.8</testcontainers.version>
     <checkstyle.version>10.17.0</checkstyle.version>
   </properties>
@@ -90,6 +91,13 @@
         <groupId>io.micrometer</groupId>
         <artifactId>micrometer-registry-prometheus</artifactId>
         <version>1.13.0</version>
+      </dependency>
+
+      <!-- Logs estructurados en JSON (Spring Boot 3.3 no los trae de serie) -->
+      <dependency>
+        <groupId>net.logstash.logback</groupId>
+        <artifactId>logstash-logback-encoder</artifactId>
+        <version>${logstash-logback-encoder.version}</version>
       </dependency>
 
       <!-- AWS SDK v2 (LocalStack / S3 / SQS) -->
