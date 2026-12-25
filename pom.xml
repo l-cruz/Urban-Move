@@ -45,10 +45,8 @@
 
     <!-- Dependency versions -->
     <springdoc.version>2.5.0</springdoc.version>
-    <mapstruct.version>1.5.5.Final</mapstruct.version>
     <aws-sdk.version>2.26.0</aws-sdk.version>
     <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
-    <testcontainers.version>1.19.8</testcontainers.version>
     <checkstyle.version>10.17.0</checkstyle.version>
   </properties>
 
@@ -77,13 +75,6 @@
         <groupId>org.springdoc</groupId>
         <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
         <version>${springdoc.version}</version>
-      </dependency>
-
-      <!-- Mapping -->
-      <dependency>
-        <groupId>org.mapstruct</groupId>
-        <artifactId>mapstruct</artifactId>
-        <version>${mapstruct.version}</version>
       </dependency>
 
       <!-- Observability -->
@@ -124,14 +115,6 @@
         <version>${project.version}</version>
       </dependency>
 
-      <!-- Lombok -->
-      <dependency>
-        <groupId>org.projectlombok</groupId>
-        <artifactId>lombok</artifactId>
-        <version>1.18.32</version>
-        <scope>provided</scope>
-      </dependency>
-
       <!-- JWT -->
       <dependency>
         <groupId>io.jsonwebtoken</groupId>
@@ -150,15 +133,6 @@
         <version>0.12.6</version>
         <scope>runtime</scope>
       </dependency>
-
-      <!-- Testing -->
-      <dependency>
-        <groupId>org.testcontainers</groupId>
-        <artifactId>testcontainers-bom</artifactId>
-        <version>${testcontainers.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -169,12 +143,6 @@
           <groupId>org.springframework.boot</groupId>
           <artifactId>spring-boot-maven-plugin</artifactId>
           <configuration>
-            <excludes>
-              <exclude>
-                <groupId>org.projectlombok</groupId>
-                <artifactId>lombok</artifactId>
-              </exclude>
-            </excludes>
           </configuration>
         </plugin>
         <plugin>
@@ -185,16 +153,6 @@
             <source>21</source>
             <target>21</target>
             <annotationProcessorPaths>
-              <path>
-                <groupId>org.projectlombok</groupId>
-                <artifactId>lombok</artifactId>
-                <version>1.18.32</version>
-              </path>
-              <path>
-                <groupId>org.mapstruct</groupId>
-                <artifactId>mapstruct-processor</artifactId>
-                <version>${mapstruct.version}</version>
-              </path>
             </annotationProcessorPaths>
           </configuration>
         </plugin>
@@ -234,4 +192,3 @@
     </plugins>
   </build>
 </project>
-
