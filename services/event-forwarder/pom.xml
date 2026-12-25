@@ -23,11 +23,8 @@
     <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-registry-prometheus</artifactId></dependency>
     <dependency><groupId>com.urbanmove</groupId><artifactId>urbanmove-commons</artifactId></dependency>
     <dependency><groupId>software.amazon.awssdk</groupId><artifactId>sqs</artifactId></dependency>
-    <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId></dependency>
     <!-- Test -->
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>org.testcontainers</groupId><artifactId>rabbitmq</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>org.springframework.amqp</groupId><artifactId>spring-rabbit-test</artifactId><scope>test</scope></dependency>
   </dependencies>
 
   <build>
